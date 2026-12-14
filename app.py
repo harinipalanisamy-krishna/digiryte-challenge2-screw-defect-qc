@@ -2,12 +2,13 @@
 app.py - Entry point for the BoltGuard AI Screw Defect Detector.
 
 This file sets up page config, global styling, a login gate, and
-navigation between the two pages. All actual logic lives in:
+navigation between the pages. All actual logic lives in:
   - predict.py           (model inference - untouched core logic)
   - common.py            (shared styling / session-state helpers)
   - db.py                (Supabase auth + persistent inspection logging)
   - views/inspect.py     (single-image, long-form inspection page)
   - views/dashboard.py   (session-wide analytics, filters, exports)
+  - views/oee.py         (simulated OEE calculator)
 
 Run with: streamlit run app.py
 """
@@ -68,10 +69,10 @@ if not st.session_state.authenticated:
 
 # ---------------------------------------------------------------------------
 # Authenticated area - navigation is built based on the logged-in role.
-# Operators see only Inspect. Supervisors also see Dashboard. Admins see
-# Inspect, Dashboard, AND Admin. A page not in this list is completely
-# invisible to that role - not just hidden behind a locked button, but
-# absent from the sidebar entirely.
+# Operators see only Inspect. Supervisors also see Dashboard and OEE.
+# Admins see Inspect, Dashboard, OEE, AND Admin. A page not in this list is
+# completely invisible to that role - not just hidden behind a locked
+# button, but absent from the sidebar entirely.
 # ---------------------------------------------------------------------------
 role = st.session_state.get("role", "operator")
 
@@ -81,6 +82,8 @@ pages = [inspect_page]
 if role in ("supervisor", "admin"):
     dashboard_page = st.Page("views/dashboard.py", title="Dashboard", icon="📊")
     pages.append(dashboard_page)
+    oee_page = st.Page("views/oee.py", title="OEE", icon="⚙️")
+    pages.append(oee_page)
 
 if role == "admin":
     admin_page = st.Page("views/admin.py", title="Admin", icon="🛡️")
