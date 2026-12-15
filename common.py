@@ -208,19 +208,28 @@ def inject_global_styles():
                 border-radius: 10px;
             }}
 
-            /* Sidebar buttons (like Log out) were invisible - white bg,
-               white text. Force visible contrast. */
-            section[data-testid="stSidebar"] button {{
+            /* Buttons (sidebar, main page, forms, downloads) were invisible -
+               white bg, white text. Force visible contrast. */
+            section[data-testid="stSidebar"] button,
+            div[data-testid="stButton"] button,
+            div[data-testid="stFormSubmitButton"] button,
+            div[data-testid="stDownloadButton"] button {{
                 background-color: rgba(255,255,255,0.08) !important;
                 color: {TEXT_PRIMARY} !important;
                 border: 1px solid rgba(255,255,255,0.18) !important;
             }}
-            section[data-testid="stSidebar"] button:hover {{
+            section[data-testid="stSidebar"] button:hover,
+            div[data-testid="stButton"] button:hover,
+            div[data-testid="stFormSubmitButton"] button:hover,
+            div[data-testid="stDownloadButton"] button:hover {{
                 background-color: rgba(255,255,255,0.16) !important;
                 border-color: {ACCENT} !important;
                 color: {ACCENT} !important;
             }}
-            section[data-testid="stSidebar"] button p {{
+            section[data-testid="stSidebar"] button p,
+            div[data-testid="stButton"] button p,
+            div[data-testid="stFormSubmitButton"] button p,
+            div[data-testid="stDownloadButton"] button p {{
                 color: inherit !important;
             }}
 
