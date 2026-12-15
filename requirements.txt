@@ -8,3 +8,4 @@ gdown
 grad-cam
 supabase
 bcrypt
+paho-mqtt
