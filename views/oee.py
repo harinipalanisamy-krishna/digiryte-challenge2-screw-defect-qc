@@ -45,6 +45,33 @@ render_page_header(
 
 total, good_count, defective_count, defect_rate = session_summary()
 
+# ---------------------------------------------------------------------------
+# Message boxes with their OWN colours (dark box, light text), so they stay
+# readable whatever the global CSS or the browser theme does.
+# ---------------------------------------------------------------------------
+_CALLOUT = {
+    "warn":  ("#2b2312", "rgba(245,166,35,0.55)", "#f4f4f6"),
+    "info":  ("#10252e", "rgba(34,211,238,0.45)", "#f4f4f6"),
+    "error": ("#2e1515", "rgba(239,68,68,0.55)", "#f4f4f6"),
+}
+
+
+def callout(kind, text):
+    import html as _html
+    import re as _re
+    bg, border, fg = _CALLOUT[kind]
+    t = _html.escape(text)
+    t = _re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", t)
+    t = _re.sub(r"`(.+?)`", r'<code style="color:#22d3ee;background:rgba(255,255,255,0.08);'
+                            r'padding:1px 5px;border-radius:4px;">\1</code>', t)
+    st.markdown(
+        f'<div style="background:{bg};color:{fg};border:1px solid {border};'
+        f'border-left:5px solid {border};border-radius:10px;padding:0.8rem 1rem;'
+        f'margin:0.4rem 0 0.8rem 0;line-height:1.5;">{t}</div>',
+        unsafe_allow_html=True,
+    )
+
+
 STATE_BADGE = {"RUNNING": "🟢 RUNNING", "STOPPED": "🔴 STOPPED", "IDLE": "⚪ NOT STARTED"}
 
 
@@ -98,7 +125,7 @@ def render_oee_panel(snap, good, total_parts, source_label):
                 + f"  ·  source: {source_label}")
 
     if planned_s <= 0:
-        st.info("The machine has not produced any time yet.")
+        callout("info", "The machine has not produced any time yet.")
         return
 
     availability = run_s / planned_s
@@ -121,7 +148,7 @@ def render_oee_panel(snap, good, total_parts, source_label):
     if oee is not None:
         st.progress(min(max(oee, 0.0), 1.0))
     else:
-        st.info("Quality needs real inspections. Go to the **Inspect** page, inspect a few "
+        callout("info", "Quality needs real inspections. Go to the **Inspect** page, inspect a few "
                 "screws, then come back.")
 
     with st.expander("How this is calculated"):
@@ -149,19 +176,19 @@ mode = st.radio(
 )
 
 if mode == "Manual inputs":
-    st.warning(
+    callout("warn", 
         "**Simulated OEE calculator. Not connected to real machine signals.** "
         "Planned time, downtime and ideal cycle time are entered manually. "
         "Total and good parts come from this session's inspections."
     )
 elif mode == "Simulated machine (built in)":
-    st.warning(
+    callout("warn", 
         "**Simulated machine, built into this app. Not a real machine.** "
         "Availability and Performance come from the simulated machine. "
         "Quality comes from real inspection results."
     )
 else:
-    st.warning(
+    callout("warn", 
         "**Simulated machine publishing over MQTT. Not a real machine.** "
         "Availability and Performance come from the MQTT messages. "
         "Quality comes from real inspection results."
@@ -187,9 +214,9 @@ if mode == "Manual inputs":
     st.markdown("---")
 
     if downtime_min >= planned_min:
-        st.error("Downtime must be less than planned production time.")
+        callout("error", "Downtime must be less than planned production time.")
     elif total == 0:
-        st.info("No inspections yet this session. Go to the **Inspect** page, "
+        callout("info", "No inspections yet this session. Go to the **Inspect** page, "
                 "inspect some screws, then come back to see OEE.")
     else:
         run_min = planned_min - downtime_min
@@ -287,7 +314,7 @@ elif mode == "Simulated machine (built in)":
 else:
     st.markdown("### MQTT connection")
     if not MQTT_AVAILABLE:
-        st.error("The `paho-mqtt` package is not installed. Add `paho-mqtt` to requirements.txt, "
+        callout("error", "The `paho-mqtt` package is not installed. Add `paho-mqtt` to requirements.txt, "
                  "then redeploy or run `pip install paho-mqtt`.")
         st.stop()
 
@@ -307,11 +334,11 @@ else:
     st.markdown("---")
 
     if not topic.strip():
-        st.info("Enter the topic that your `machine_publisher.py` is publishing to.")
+        callout("info", "Enter the topic that your `machine_publisher.py` is publishing to.")
     elif not valid_topic(topic):
-        st.error("Invalid topic. Use one exact topic name: no `#`, no `+`, not empty.")
+        callout("error", "Invalid topic. Use one exact topic name: no `#`, no `+`, not empty.")
     elif not broker.strip():
-        st.error("Enter a broker address.")
+        callout("error", "Enter a broker address.")
     else:
         feed = get_feed(broker, int(port), topic)
 
@@ -321,12 +348,12 @@ else:
             status = "🟢 connected" if f.connected else "🟠 connecting…"
             st.caption(f"Broker: {status} · messages accepted: {f.accepted} · rejected: {f.rejected}")
             if snap is None:
-                st.info("Connected, waiting for the first message. Is `machine_publisher.py` "
+                callout("info", "Connected, waiting for the first message. Is `machine_publisher.py` "
                         "running with the same topic?" if f.connected
                         else "Connecting to the broker…")
                 return
             if age is not None and age > 15:
-                st.warning(f"No new message for {age:.0f} s. The numbers below are the last values received.")
+                callout("warn", f"No new message for {age:.0f} s. The numbers below are the last values received.")
             render_oee_panel(snap, good, total_parts, f"MQTT · {topic_}")
 
         if not hasattr(st, "fragment"):
